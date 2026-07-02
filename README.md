@@ -69,6 +69,10 @@ python3 -m http.server 8080
 └── .gitignore
 ```
 
+## 致谢
+
+图标使用 [Tabler Icons](https://tabler.io/icons) 的 `clipboard-check`，MIT 许可证。
+
 ## 许可
 
 MIT License © TATALAB

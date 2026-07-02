@@ -1,0 +1,13 @@
+{
+  "name": "自媒体分发登记",
+  "short_name": "分发登记",
+  "description": "一眼看清今天发了什么：简洁的自媒体多平台分发登记与追踪工具。",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#18E299",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

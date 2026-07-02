@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>自媒体分发登记</title>
+  <meta name="description" content="一眼看清今天发了什么：简洁的自媒体多平台分发登记与追踪工具。">
+  <meta name="theme-color" content="#18E299">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-soft: #fafafa;
+      --line: rgba(0, 0, 0, 0.05);
+      --line-strong: rgba(0, 0, 0, 0.08);
+      --text: #0d0d0d;
+      --muted: #666666;
+      --brand: #18E299;
+      --brand-soft: #d4fae8;
+      --brand-deep: #0fa76e;
+      --amber: #c37d0d;
+      --amber-soft: #fff7df;
+      --red: #d45656;
+      --red-soft: #fff1f1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #f4fff9 0, #ffffff 240px);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    button,
+    a,
+    input,
+    textarea,
+    select {
+      transition: border-color 120ms ease, background 120ms ease, color 120ms ease, opacity 120ms ease, transform 100ms ease;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--brand) !important;
+      box-shadow: 0 0 0 1px var(--brand);
+      outline: none;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: rgba(0, 0, 0, 0.03) 0 2px 4px;
+    }
+
+    .matrix {
+      border-collapse: separate;
+      border-spacing: 0;
+      min-width: 980px;
+      width: 100%;
+    }
+
+    .matrix th,
+    .matrix td {
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      padding: 0;
+    }
+
+    .matrix th {
+      background: var(--surface-soft);
+      color: var(--text);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    .matrix th:first-child,
+    .matrix td:first-child {
+      left: 0;
+      min-width: 230px;
+      position: sticky;
+      width: 230px;
+      z-index: 3;
+    }
+
+    .matrix td:first-child {
+      background: #fff;
+    }
+
+    .matrix tbody tr:hover td:first-child,
+    .matrix tbody tr:hover .pending {
+      background-color: #fafafa;
+    }
+
+    .cell {
+      align-items: center;
+      border: 0;
+      display: grid;
+      font-size: 18px;
+      height: 54px;
+      justify-items: center;
+      min-width: 72px;
+      width: 100%;
+    }
+
+    .cell.bump {
+      transform: scale(1.08);
+    }
+
+    .pending {
+      background: #fff;
+      color: #8b949e;
+    }
+
+    .planned {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .published {
+      background: var(--brand-soft);
+      color: var(--brand-deep);
+    }
+
+    .skip {
+      background: var(--surface-soft);
+      color: #9a9a9a;
+    }
+
+    .quick {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      bottom: 16px;
+      box-shadow: rgba(0, 0, 0, 0.06) 0 1px 2px, rgba(0, 0, 0, 0.08) 0 18px 50px;
+      left: 50%;
+      padding: 8px;
+      position: fixed;
+      transform: translateX(-50%);
+      z-index: 30;
+    }
+
+    .utility-bar {
+      align-items: center;
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      margin-top: 14px;
+      padding: 0 4px;
+    }
+
+    .utility-bar button,
+    .utility-bar a {
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 5px 9px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .utility-bar button:hover,
+    .utility-bar a:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .utility-bar button.is-active {
+      background: var(--brand-soft);
+      color: var(--brand-deep);
+    }
+
+    .modal-bg {
+      align-items: center;
+      background: rgba(31, 35, 40, 0.36);
+      display: flex;
+      inset: 0;
+      justify-content: center;
+      padding: 16px;
+      position: fixed;
+      z-index: 50;
+    }
+
+    .modal {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.14);
+      width: min(100%, 560px);
+    }
+
+    .platform-modal {
+      overflow: visible;
+      width: min(100%, 840px);
+    }
+
+    .platform-body {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .platform-add {
+      align-items: center;
+      background: var(--surface-soft);
+      border: 1px dashed var(--line);
+      border-radius: 16px;
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr) auto;
+      padding: 9px;
+    }
+
+    .platform-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 2px;
+    }
+
+    .platform-row {
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      display: grid;
+      flex: 0 0 300px;
+      gap: 8px;
+      grid-template-columns: 48px minmax(0, 1fr) auto;
+      padding: 7px;
+    }
+
+    .platform-fields {
+      display: grid;
+      gap: 6px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .platform-input {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 13px;
+      height: 34px;
+      min-width: 0;
+      padding: 0 9px;
+      width: 100%;
+    }
+
+    .platform-icon-input {
+      text-align: center;
+    }
+
+    .platform-delete {
+      border-radius: 999px;
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 8px;
+      white-space: nowrap;
+    }
+
+    .platform-delete:hover {
+      background: var(--red-soft);
+    }
+
+    .platform-checks {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 2px;
+    }
+
+    .platform-check {
+      flex: 0 0 auto;
+      min-width: 118px;
+    }
+
+    .quick button {
+      background: var(--text) !important;
+      border-radius: 999px !important;
+      color: #ffffff !important;
+      font-weight: 500;
+    }
+
+    .quick button:hover {
+      opacity: 0.9;
+    }
+
+    .modal input:not([type="checkbox"]),
+    .modal select {
+      border-radius: 999px !important;
+    }
+
+    .modal textarea {
+      border-radius: 16px !important;
+    }
+
+    .app-shell {
+      max-width: 1200px;
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .matrix th:first-child,
+      .matrix td:first-child {
+        min-width: 190px;
+        width: 190px;
+      }
+
+      .quick {
+        border-radius: 14px;
+        width: calc(100% - 24px);
+      }
+
+      .utility-bar {
+        justify-content: flex-end;
+        overflow-x: auto;
+        overflow-y: hidden;
+      }
+
+      .platform-row {
+        flex-basis: 260px;
+      }
+
+      .platform-fields {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" v-cloak class="min-h-screen pb-36">
+    <div class="app-shell mx-auto px-4 py-8 sm:px-6">
+      <header class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 class="text-[32px] font-semibold leading-tight text-[#0d0d0d]">自媒体分发登记</h1>
+          <p class="text-sm text-[#666666]">今天发了什么，一眼看清。</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span v-if="saved" class="rounded-full bg-green-50 px-3 py-1 text-sm text-green-700">已保存 ✓</span>
+          <button @click="openNew" class="rounded-full bg-[#0d0d0d] px-5 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90">＋ 新建</button>
+        </div>
+      </header>
+
+      <section v-if="!compactMode" class="mb-4 rounded-[16px] border px-5 py-4" :class="focus.done ? 'border-[#d4fae8] bg-[#f4fff9] text-[#0fa76e]' : 'border-[#ffdcdc] bg-[#fff7f7] text-[#b83a3a]'">
+        <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <strong>{{ focus.title }}</strong>
+          <span class="text-sm">{{ focus.detail }}</span>
+        </div>
+      </section>
+
+      <section v-if="!compactMode" class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <article v-for="item in metrics" :key="item.label" class="card p-4">
+          <div class="text-xs font-medium uppercase text-[#666666]">{{ item.label }}</div>
+          <div class="mt-1 flex items-end gap-1">
+            <strong class="text-3xl leading-none">{{ item.value }}</strong>
+            <span class="text-xs text-[#666666]">{{ item.unit }}</span>
+          </div>
+        </article>
+      </section>
+
+      <section v-if="!compactMode" class="card mb-4 p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-sm font-semibold">平台覆盖率</h2>
+          <span class="text-xs text-[#666666]">{{ contents.length }} 条内容</span>
+        </div>
+        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div v-for="item in coverage" :key="item.platform.id" class="grid gap-1">
+            <div class="flex justify-between gap-2 text-sm">
+              <span class="truncate">{{ item.platform.icon }} {{ item.platform.name }}</span>
+              <span class="text-xs text-[#666666]">{{ item.done }}/{{ item.need }} · {{ item.rate }}%</span>
+            </div>
+            <div class="h-1.5 overflow-hidden rounded-full bg-[#f5f5f5]">
+              <div class="h-full rounded-full bg-[#18E299]" :style="{ width: item.rate + '%' }"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card overflow-hidden">
+        <div class="flex flex-col gap-3 border-b border-[#e5e5e5] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <input v-model.trim="search" class="h-10 rounded-full border border-[#e5e5e5] px-4 text-sm outline-none focus:border-[#18E299]" placeholder="搜索内容">
+          <div class="flex flex-wrap gap-1.5 text-xs text-[#666666]">
+            <span v-for="status in statusList" :key="status.key" class="rounded-full border border-[#e5e5e5] bg-white px-2 py-1">{{ status.icon }} {{ status.label }}</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>
+                    <div class="p-3 text-left">
+                      <div class="text-sm font-semibold">内容</div>
+                    <div v-if="!compactMode" class="text-xs text-[#666666]">{{ filtered.length }} 条</div>
+                  </div>
+                </th>
+                <th v-for="platform in platforms" :key="platform.id">
+                  <div class="grid gap-1 px-2 py-2 text-center">
+                    <div>{{ platform.icon }}</div>
+                    <div class="truncate text-xs font-semibold">{{ platform.name }}</div>
+                    <div v-if="!compactMode" class="text-[11px] text-[#666666]">{{ platformRate(platform.id) }}%</div>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="content in filtered" :key="content.id">
+                <td>
+                  <div class="p-3">
+                    <button @click="edit(content)" class="block max-w-full truncate text-left text-sm font-semibold hover:text-[#18E299]">{{ content.title }}</button>
+                    <div class="mt-1 flex flex-wrap gap-2 text-xs text-[#666666]">
+                      <span>{{ content.type }}</span>
+                      <span v-if="compactMode" :class="contentDone(content) ? 'text-[#0fa76e]' : 'text-[#b83a3a]'">{{ contentDone(content) ? '已发完' : '未发完' }}</span>
+                      <span v-else>{{ progress(content).done }}/{{ progress(content).need }} 平台</span>
+                    </div>
+                  </div>
+                </td>
+                <td v-for="platform in platforms" :key="platform.id">
+                  <button @click="cycle(content, platform.id)" class="cell" :class="[cellClass(content.platforms[platform.id]?.status), { bump: bumped === key(content.id, platform.id) }]" :title="`${content.title} · ${platform.name}`">
+                    {{ icon(content.platforms[platform.id]?.status) }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="utility-bar">
+        <button @click="toggleCompactMode" :class="{ 'is-active': compactMode }">{{ compactMode ? '标准版' : '精简版' }}</button>
+        <span class="text-xs text-[#c4beb5]">·</span>
+        <button @click="modal = 'platforms'">平台设置</button>
+        <span class="text-xs text-[#c4beb5]">·</span>
+        <button @click="backup">备份数据</button>
+        <span class="text-xs text-[#c4beb5]">·</span>
+        <button @click="modal = 'restore'">恢复数据</button>
+        <span class="text-xs text-[#c4beb5]">·</span>
+        <a href="https://www.xiaohongshu.com/user/profile/5ccbbac80000000017015a2d" target="_blank" rel="noopener noreferrer">制作人 TATALAB</a>
+      </footer>
+    </div>
+
+    <div class="quick">
+      <button @click="openQuick" class="w-full rounded-full bg-[#18E299] px-5 py-2.5 text-sm font-semibold text-white sm:w-auto">✅ 我刚发了一条</button>
+    </div>
+
+    <div v-if="modal" class="modal-bg" @click.self="close">
+      <section v-if="modal === 'content'" class="modal">
+        <form @submit.prevent="saveContent">
+          <header class="flex items-center justify-between border-b border-[#e5e5e5] p-4">
+            <h2 class="text-lg font-semibold">{{ form.id ? '编辑内容' : '新建内容' }}</h2>
+            <button type="button" @click="close" class="grid h-8 w-8 place-items-center rounded-[10px] border border-[#e5e5e5]">×</button>
+          </header>
+          <div class="grid gap-4 p-4">
+            <label class="grid gap-1">
+              <span class="text-xs font-semibold text-[#666666]">标题</span>
+              <input v-model.trim="form.title" required class="h-10 rounded-[10px] border border-[#e5e5e5] px-3 outline-none focus:border-[#18E299]">
+            </label>
+            <label class="grid gap-1">
+              <span class="text-xs font-semibold text-[#666666]">类型</span>
+              <select v-model="form.typeId" @change="applyType" class="h-10 rounded-[10px] border border-[#e5e5e5] px-3">
+                <option v-for="type in contentTypes" :key="type.id" :value="type.id">{{ type.name }}</option>
+              </select>
+            </label>
+            <label class="grid gap-1">
+              <span class="text-xs font-semibold text-[#666666]">备注</span>
+              <textarea v-model.trim="form.notes" class="min-h-20 rounded-[10px] border border-[#e5e5e5] px-3 py-2"></textarea>
+            </label>
+            <div class="grid gap-2">
+              <div class="text-xs font-semibold text-[#666666]">目标平台</div>
+              <div class="platform-checks">
+                <label v-for="platform in platforms" :key="platform.id" class="platform-check flex items-center gap-2 rounded-[10px] border border-[#e5e5e5] p-2 text-sm">
+                  <input type="checkbox" :value="platform.id" v-model="form.targets">
+                  <span>{{ platform.icon }} {{ platform.name }}</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <footer class="flex justify-between border-t border-[#e5e5e5] p-4">
+            <button v-if="form.id" type="button" @click="remove(form.id)" class="rounded-[10px] px-3 py-2 text-sm font-semibold text-red-600">删除</button>
+            <span v-else></span>
+            <div class="flex gap-2">
+              <button type="button" @click="close" class="rounded-[10px] border border-[#e5e5e5] px-4 py-2 text-sm font-semibold">取消</button>
+              <button class="rounded-[10px] bg-[#0d0d0d] px-4 py-2 text-sm font-semibold text-white">保存</button>
+            </div>
+          </footer>
+        </form>
+      </section>
+
+      <section v-if="modal === 'quick'" class="modal">
+        <form @submit.prevent="saveQuick">
+          <header class="flex items-center justify-between border-b border-[#e5e5e5] p-4">
+            <h2 class="text-lg font-semibold">✅ 我刚发了一条</h2>
+            <button type="button" @click="close" class="grid h-8 w-8 place-items-center rounded-[10px] border border-[#e5e5e5]">×</button>
+          </header>
+          <div class="grid gap-4 p-4">
+            <label class="grid gap-1">
+              <span class="text-xs font-semibold text-[#666666]">内容</span>
+              <select v-model="quick.contentId" required class="h-10 rounded-[10px] border border-[#e5e5e5] px-3">
+                <option disabled value="">选择内容</option>
+                <option v-for="content in contents" :key="content.id" :value="content.id">{{ content.title }}</option>
+              </select>
+            </label>
+            <div class="platform-checks">
+              <label v-for="platform in platforms" :key="platform.id" class="platform-check flex items-center gap-2 rounded-[10px] border border-[#e5e5e5] p-2 text-sm">
+                <input type="checkbox" :value="platform.id" v-model="quick.platformIds">
+                <span>{{ platform.icon }} {{ platform.name }}</span>
+              </label>
+            </div>
+          </div>
+          <footer class="flex justify-end gap-2 border-t border-[#e5e5e5] p-4">
+            <button type="button" @click="close" class="rounded-[10px] border border-[#e5e5e5] px-4 py-2 text-sm font-semibold">取消</button>
+            <button class="rounded-[10px] bg-[#18E299] px-4 py-2 text-sm font-semibold text-white">确认</button>
+          </footer>
+        </form>
+      </section>
+
+      <section v-if="modal === 'restore'" class="modal">
+        <form @submit.prevent="restore">
+          <header class="flex items-center justify-between border-b border-[#e5e5e5] p-4">
+            <h2 class="text-lg font-semibold">恢复数据</h2>
+            <button type="button" @click="close" class="grid h-8 w-8 place-items-center rounded-[10px] border border-[#e5e5e5]">×</button>
+          </header>
+          <div class="grid gap-3 p-4">
+            <input type="file" accept="application/json,.json" @change="readFile" class="rounded-[10px] border border-[#e5e5e5] p-2 text-sm">
+            <textarea v-model="restoreText" class="min-h-44 rounded-[10px] border border-[#e5e5e5] p-3 text-sm" placeholder="粘贴备份 JSON"></textarea>
+          </div>
+          <footer class="flex justify-end gap-2 border-t border-[#e5e5e5] p-4">
+            <button type="button" @click="close" class="rounded-[10px] border border-[#e5e5e5] px-4 py-2 text-sm font-semibold">取消</button>
+            <button class="rounded-[10px] bg-[#0d0d0d] px-4 py-2 text-sm font-semibold text-white">恢复</button>
+          </footer>
+        </form>
+      </section>
+
+      <section v-if="modal === 'platforms'" class="modal platform-modal">
+        <header class="flex items-center justify-between border-b border-[#e5e5e5] px-4 py-3">
+          <div>
+            <h2 class="text-lg font-semibold">平台设置</h2>
+            <p class="mt-1 text-xs text-[#666666]">图标、名称和内容形式都可以直接改。</p>
+          </div>
+          <button type="button" @click="close" class="grid h-8 w-8 place-items-center rounded-[10px] border border-[#e5e5e5]">×</button>
+        </header>
+        <div class="platform-body">
+          <form @submit.prevent="addPlatform" class="platform-add">
+            <input v-model.trim="platformForm.icon" maxlength="4" class="platform-input platform-icon-input" placeholder="图标" aria-label="平台图标">
+            <input v-model.trim="platformForm.name" required class="platform-input" placeholder="平台名称" aria-label="平台名称">
+            <input v-model.trim="platformForm.form" class="platform-input" placeholder="内容形式" aria-label="内容形式">
+            <button class="rounded-[10px] bg-[#0d0d0d] px-4 py-2 text-sm font-semibold text-white">添加</button>
+          </form>
+
+          <div class="platform-list">
+            <div v-for="platform in platforms" :key="platform.id" class="platform-row">
+              <input v-model.trim="platform.icon" @change="save" maxlength="4" class="platform-input platform-icon-input" title="图标" aria-label="图标">
+              <div class="platform-fields">
+                <input v-model.trim="platform.name" @change="save" class="platform-input" title="平台名称" aria-label="平台名称">
+                <input v-model.trim="platform.form" @change="save" class="platform-input" title="内容形式" aria-label="内容形式">
+              </div>
+              <button @click="deletePlatform(platform.id)" class="platform-delete">删除</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+    const STORE_KEY = "pubtracker.simple.v1";
+    const COMPACT_KEY = "pubtracker.simple.compact";
+    const STATUSES = {
+      pending: { key: "pending", label: "未发", icon: "⬜", className: "pending" },
+      planned: { key: "planned", label: "计划中", icon: "🟡", className: "planned" },
+      published: { key: "published", label: "已发", icon: "✅", className: "published" },
+      skip: { key: "skip", label: "不发", icon: "➖", className: "skip" }
+    };
+    const NEXT = { pending: "planned", planned: "published", published: "skip", skip: "pending" };
+    const PLATFORMS = [
+      { id: "wechat", name: "公众号", icon: "📝", form: "长文" },
+      { id: "xhs", name: "小红书", icon: "📕", form: "图文 / 视频" },
+      { id: "bilibili", name: "B站", icon: "📺", form: "视频" },
+      { id: "douyin", name: "抖音", icon: "🎵", form: "短视频" },
+      { id: "shipinhao", name: "视频号", icon: "📹", form: "视频" },
+      { id: "twitter", name: "Twitter/X", icon: "𝕏", form: "短文" },
+      { id: "weibo", name: "微博", icon: "🌐", form: "短文" },
+      { id: "jike", name: "即刻", icon: "⚡", form: "短文" },
+      { id: "runisland", name: "进化岛", icon: "🏝️", form: "长文 / 短文" }
+    ];
+    const CONTENT_TYPES = [
+      { id: "video", name: "视频", platformIds: ["xhs", "shipinhao", "douyin", "bilibili"] },
+      { id: "long", name: "长文", platformIds: ["wechat", "runisland"] },
+      { id: "news", name: "资讯", platformIds: ["wechat", "xhs", "weibo", "twitter", "jike"] },
+      { id: "thought", name: "感悟", platformIds: ["xhs", "weibo", "jike", "twitter", "runisland"] },
+      { id: "commercial", name: "商单", platformIds: "all" },
+      { id: "image", name: "图文", platformIds: ["xhs", "weibo", "jike", "twitter"] }
+    ];
+
+    function clone(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function today() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function status(value) {
+      if (value === "draft") return "planned";
+      return STATUSES[value] ? value : "pending";
+    }
+
+    function targetsForType(type, platforms) {
+      if (!type || type.platformIds === "all") return platforms.map((p) => p.id);
+      const platformIds = new Set(platforms.map((platform) => platform.id));
+      return clone(type.platformIds || []).filter((id) => platformIds.has(id));
+    }
+
+    function typeIdFromName(name) {
+      const value = String(name || "");
+      if (value.includes("视频") || value.includes("口播")) return "video";
+      if (value.includes("长文") || value.includes("公众号")) return "long";
+      if (value.includes("资讯") || value.includes("新闻")) return "news";
+      if (value.includes("感悟") || value.includes("观察") || value.includes("小结")) return "thought";
+      if (value.includes("商单") || value.includes("合作")) return "commercial";
+      return "image";
+    }
+
+    function platformStates(platforms, targets) {
+      const set = new Set(targets || []);
+      return Object.fromEntries(platforms.map((platform) => [
+        platform.id,
+        { status: set.has(platform.id) ? "pending" : "skip", publishedAt: null, url: "" }
+      ]));
+    }
+
+    function sample(platforms) {
+      const day = today();
+      const make = (title, type, targetIds, map) => {
+        const item = {
+          id: Date.now() + Math.floor(Math.random() * 10000),
+          title,
+          type,
+          typeId: typeIdFromName(type),
+          createdAt: day,
+          notes: "",
+          platforms: platformStates(platforms, targetIds)
+        };
+        Object.entries(map || {}).forEach(([id, next]) => {
+          if (!item.platforms[id]) return;
+          item.platforms[id].status = next;
+          item.platforms[id].publishedAt = next === "published" ? day : null;
+        });
+        return item;
+      };
+      return [
+        make("产品更新速览", "资讯", platforms.map((p) => p.id), { wechat: "published", xhs: "planned", runisland: "skip" }),
+        make("本周操作技巧短视频", "视频", ["xhs", "shipinhao", "douyin", "bilibili"], { xhs: "published", douyin: "planned" }),
+        make("行业观察小结", "感悟", ["wechat", "xhs", "jike", "runisland", "weibo", "twitter"], { wechat: "published", jike: "published" })
+      ];
+    }
+
+    function normalize(input) {
+      const store = input && typeof input === "object" ? input : {};
+      const platforms = Array.isArray(store.settings?.platforms) && store.settings.platforms.length ? store.settings.platforms : clone(PLATFORMS);
+      const contentTypes = Array.isArray(store.settings?.contentTypes) && store.settings.contentTypes.length
+        ? store.settings.contentTypes
+        : clone(CONTENT_TYPES);
+      const ids = platforms.map((p) => p.id);
+      const raw = Array.isArray(store.contents) ? store.contents : sample(platforms);
+      const contents = raw.map((item, index) => {
+        const initialTypeId = String(item.typeId || item.type_id || typeIdFromName(item.type || item.templateId || ""));
+        const contentType = contentTypes.find((type) => type.id === initialTypeId) || contentTypes[0];
+        const content = {
+          id: Number(item.id || Date.now() + index),
+          title: String(item.title || "未命名内容"),
+          type: contentType.name,
+          typeId: contentType.id,
+          createdAt: String(item.createdAt || item.created_at || today()).slice(0, 10),
+          notes: String(item.notes || ""),
+          platforms: item.platforms && typeof item.platforms === "object" ? item.platforms : {}
+        };
+        ids.forEach((id) => {
+          const current = content.platforms[id] || {};
+          content.platforms[id] = {
+            status: status(current.status),
+            publishedAt: current.publishedAt || current.published_at || null,
+            url: String(current.url || "")
+          };
+        });
+        return content;
+      });
+      return { version: 4, settings: { platforms, contentTypes }, contents };
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        return raw ? normalize(JSON.parse(raw)) : normalize(null);
+      } catch (error) {
+        return normalize(null);
+      }
+    }
+
+    createApp({
+      data() {
+        const store = load();
+        return {
+          store,
+          search: "",
+          modal: "",
+          compactMode: localStorage.getItem(COMPACT_KEY) === "1",
+          saved: false,
+          savedTimer: null,
+          bumped: "",
+          restoreText: "",
+          platformForm: { icon: "•", name: "", form: "" },
+          form: this.blankForm(store),
+          quick: { contentId: "", platformIds: [] }
+        };
+      },
+      computed: {
+        platforms() {
+          return this.store.settings.platforms;
+        },
+        contentTypes() {
+          return this.store.settings.contentTypes;
+        },
+        contents() {
+          return this.store.contents;
+        },
+        statusList() {
+          return Object.values(STATUSES);
+        },
+        filtered() {
+          const keyword = this.search.toLowerCase();
+          return this.contents.filter((item) => !keyword || [item.title, item.type, item.notes].join(" ").toLowerCase().includes(keyword));
+        },
+        metrics() {
+          const cells = [];
+          this.contents.forEach((content) => {
+            this.platforms.forEach((platform) => {
+              const cell = content.platforms[platform.id];
+              if (cell && cell.status !== "skip") cells.push(cell);
+            });
+          });
+          const done = cells.filter((cell) => cell.status === "published").length;
+          const open = cells.filter((cell) => cell.status === "pending" || cell.status === "planned").length;
+          return [
+            { label: "内容数", value: this.contents.length, unit: "条" },
+            { label: "待发布", value: open, unit: "项" },
+            { label: "已发布", value: done, unit: "项" },
+            { label: "覆盖率", value: cells.length ? Math.round(done / cells.length * 100) : 0, unit: "%" }
+          ];
+        },
+        coverage() {
+          return this.platforms.map((platform) => {
+            let need = 0;
+            let done = 0;
+            this.contents.forEach((content) => {
+              const cell = content.platforms[platform.id];
+              if (!cell || cell.status === "skip") return;
+              need += 1;
+              if (cell.status === "published") done += 1;
+            });
+            return { platform, need, done, rate: need ? Math.round(done / need * 100) : 0 };
+          });
+        },
+        focus() {
+          const counts = new Map();
+          this.contents.filter((item) => item.createdAt === today()).forEach((content) => {
+            this.missing(content).forEach((platform) => counts.set(platform.name, (counts.get(platform.name) || 0) + 1));
+          });
+          const total = Array.from(counts.values()).reduce((sum, count) => sum + count, 0);
+          if (!total) return { done: true, title: "🟢 今日任务已清，你太强了", detail: "可以继续生产下一条内容。" };
+          return {
+            done: false,
+            title: `🔴 今天还有${total}项没发完`,
+            detail: Array.from(counts.entries()).map(([name, count]) => `${name}×${count}`).join("，")
+          };
+        }
+      },
+      methods: {
+        blankForm(store = this.store) {
+          const type = store.settings.contentTypes[0];
+          return { id: null, title: "", typeId: type.id, notes: "", targets: targetsForType(type, store.settings.platforms) };
+        },
+        save(show = true) {
+          this.store = normalize(this.store);
+          localStorage.setItem(STORE_KEY, JSON.stringify(this.store));
+          if (show) {
+            this.saved = true;
+            clearTimeout(this.savedTimer);
+            this.savedTimer = setTimeout(() => this.saved = false, 2000);
+          }
+        },
+        key(contentId, platformId) {
+          return `${contentId}:${platformId}`;
+        },
+        icon(value) {
+          return STATUSES[status(value)].icon;
+        },
+        cellClass(value) {
+          return STATUSES[status(value)].className;
+        },
+        cycle(content, platformId) {
+          const cell = content.platforms[platformId];
+          if (!cell) return;
+          const next = NEXT[status(cell.status)];
+          cell.status = next;
+          cell.publishedAt = next === "published" ? today() : null;
+          this.bumped = this.key(content.id, platformId);
+          setTimeout(() => this.bumped = "", 120);
+          this.save();
+        },
+        progress(content) {
+          let need = 0;
+          let done = 0;
+          this.platforms.forEach((platform) => {
+            const cell = content.platforms[platform.id];
+            if (!cell || cell.status === "skip") return;
+            need += 1;
+            if (cell.status === "published") done += 1;
+          });
+          return { need, done };
+        },
+        contentDone(content) {
+          const result = this.progress(content);
+          return !result.need || result.done === result.need;
+        },
+        platformRate(platformId) {
+          const item = this.coverage.find((row) => row.platform.id === platformId);
+          return item ? item.rate : 0;
+        },
+        missing(content) {
+          return this.platforms.filter((platform) => {
+            const cell = content.platforms[platform.id];
+            return cell && (cell.status === "pending" || cell.status === "planned");
+          });
+        },
+        openNew() {
+          this.form = this.blankForm();
+          this.modal = "content";
+        },
+        edit(content) {
+          this.form = {
+            id: content.id,
+            title: content.title,
+            typeId: content.typeId || typeIdFromName(content.type) || this.contentTypes[0].id,
+            notes: content.notes,
+            targets: this.platforms.filter((platform) => content.platforms[platform.id]?.status !== "skip").map((platform) => platform.id)
+          };
+          this.modal = "content";
+        },
+        applyType() {
+          const type = this.contentTypes.find((item) => item.id === this.form.typeId);
+          this.form.targets = targetsForType(type, this.platforms);
+        },
+        saveContent() {
+          const type = this.contentTypes.find((item) => item.id === this.form.typeId) || this.contentTypes[0];
+          if (this.form.id) {
+            const content = this.contents.find((item) => item.id === this.form.id);
+            if (!content) return;
+            content.title = this.form.title.trim();
+            content.type = type.name;
+            content.typeId = type.id;
+            content.notes = this.form.notes.trim();
+            this.syncTargets(content, this.form.targets);
+          } else {
+            this.contents.unshift({
+              id: Date.now(),
+              title: this.form.title.trim(),
+              type: type.name,
+              typeId: type.id,
+              createdAt: today(),
+              notes: this.form.notes.trim(),
+              platforms: platformStates(this.platforms, this.form.targets)
+            });
+          }
+          this.save();
+          this.close();
+        },
+        syncTargets(content, targets) {
+          const set = new Set(targets);
+          this.platforms.forEach((platform) => {
+            const current = content.platforms[platform.id] || { status: "pending", publishedAt: null, url: "" };
+            content.platforms[platform.id] = set.has(platform.id)
+              ? (current.status === "skip" ? { status: "pending", publishedAt: null, url: "" } : current)
+              : { ...current, status: "skip", publishedAt: null };
+          });
+        },
+        remove(id) {
+          if (!confirm("删除这条内容？")) return;
+          this.store.contents = this.contents.filter((item) => item.id !== id);
+          this.save();
+          this.close();
+        },
+        openQuick() {
+          const first = this.contents[0];
+          this.quick = { contentId: first ? first.id : "", platformIds: first ? this.missing(first).map((platform) => platform.id).slice(0, 3) : [] };
+          this.modal = "quick";
+        },
+        saveQuick() {
+          const content = this.contents.find((item) => item.id === Number(this.quick.contentId));
+          if (!content) return;
+          this.quick.platformIds.forEach((id) => {
+            if (!content.platforms[id]) return;
+            content.platforms[id].status = "published";
+            content.platforms[id].publishedAt = today();
+          });
+          this.save();
+          this.close();
+        },
+        addPlatform() {
+          const name = this.platformForm.name.trim();
+          if (!name) return;
+          const id = `custom_${Date.now().toString(36)}`;
+          this.platforms.push({
+            id,
+            name,
+            icon: this.platformForm.icon.trim() || "•",
+            form: this.platformForm.form.trim()
+          });
+          this.contents.forEach((content) => {
+            content.platforms[id] = { status: "pending", publishedAt: null, url: "" };
+          });
+          this.platformForm = { icon: "•", name: "", form: "" };
+          this.save();
+        },
+        deletePlatform(platformId) {
+          const platform = this.platforms.find((item) => item.id === platformId);
+          if (!platform || !confirm(`删除平台「${platform.name}」？`)) return;
+          this.store.settings.platforms = this.platforms.filter((item) => item.id !== platformId);
+          this.contents.forEach((content) => {
+            delete content.platforms[platformId];
+          });
+          this.contentTypes.forEach((type) => {
+            if (type.platformIds !== "all") {
+              type.platformIds = (type.platformIds || []).filter((id) => id !== platformId);
+            }
+          });
+          this.form.targets = this.form.targets.filter((id) => id !== platformId);
+          this.quick.platformIds = this.quick.platformIds.filter((id) => id !== platformId);
+          this.save();
+        },
+        backup() {
+          const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), store: this.store }, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `pubtracker-backup-${today()}.json`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+        },
+        readFile(event) {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => this.restoreText = String(reader.result || "");
+          reader.readAsText(file);
+        },
+        restore() {
+          try {
+            const parsed = JSON.parse(this.restoreText);
+            this.store = normalize(parsed.store || parsed);
+            this.save();
+            this.close();
+          } catch (error) {
+            alert("JSON 格式不正确");
+          }
+        },
+        toggleCompactMode() {
+          this.compactMode = !this.compactMode;
+          localStorage.setItem(COMPACT_KEY, this.compactMode ? "1" : "0");
+          this.saved = true;
+          clearTimeout(this.savedTimer);
+          this.savedTimer = setTimeout(() => this.saved = false, 2000);
+        },
+        close() {
+          this.modal = "";
+          this.restoreText = "";
+        }
+      },
+      mounted() {
+        this.save(false);
+      }
+    }).mount("#app");
+  </script>
+</body>
+</html>
